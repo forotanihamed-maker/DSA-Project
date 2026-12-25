@@ -1,0 +1,84 @@
+#include <iostream>
+#include <string>
+
+#include "Graph.hpp"
+
+// Input:
+//   <node count> <edge count>
+//   <node numbers>
+//   <u> <v> <cost>        (one line per street)
+//
+// Commands: test | join <node> | left <node> |
+//           update <u> <v> <cost> | close <u> <v> | open <u> <v> |
+//           add <u> <v> <cost> | remove <u> <v> |
+//           mode fair | mode weighted <a> | exit
+//
+// Do not print prompt characters.
+
+int main() {
+    int nodeCount = 0;
+    int edgeCount = 0;
+    std::cin >> nodeCount >> edgeCount;
+
+    Graph graph;
+
+    for (int i = 0; i < nodeCount; ++i) {
+        int number;
+        std::cin >> number;
+        graph.addNode(number);
+    }
+    for (int i = 0; i < edgeCount; ++i) {
+        int a, b, cost;
+        std::cin >> a >> b >> cost;
+        graph.addEdge(a, b, cost);
+    }
+
+    // TODO: participant list (DynamicList<int>).
+
+    std::string command;
+    while (std::cin >> command) {
+        if (command == "exit") {
+            break;
+        } else if (command == "test") {
+            graph.printDfsOrder();
+        } else if (command == "join") {
+            int node;
+            std::cin >> node;
+            // TODO: validate, update participants, print result.
+        } else if (command == "left") {
+            int node;
+            std::cin >> node;
+            // TODO: validate, remove one occurrence, print result.
+        } else if (command == "update") {
+            int u = 0, v = 0, cost = 0;
+            std::cin >> u >> v >> cost;
+            // TODO: validate parsing; on success print result.
+            graph.updateEdge(u, v, cost);
+        } else if (command == "close") {
+            int u = 0, v = 0;
+            std::cin >> u >> v;
+            // TODO
+            graph.closeEdge(u, v);
+        } else if (command == "open") {
+            int u = 0, v = 0;
+            std::cin >> u >> v;
+            // TODO
+            graph.openEdge(u, v);
+        } else if (command == "mode") {
+            std::string mode;
+            std::cin >> mode;
+            if (mode == "fair") {
+                graph.setFairMode();
+                // TODO: print result
+            } else if (mode == "weighted") {
+                double alpha = 0.0;
+                std::cin >> alpha;
+                // TODO: validate parsing; on success print result.
+                graph.setWeightedMode(alpha);
+            } else {
+                /* TODO: add, remove, unknown command */
+            }
+        }
+    }
+    return 0;
+}
