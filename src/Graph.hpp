@@ -11,7 +11,7 @@ public:
     bool updateEdge(int a, int b, int cost);
     bool closeEdge(int a, int b);
     bool openEdge(int a, int b);
-    // TODO: declare removeEdge.
+    bool removeEdge(int a, int b);
 
     bool hasNode(int number) const;
 
@@ -32,6 +32,7 @@ private:
 
     void dfs(Node* node);
     void invalidateDijkstraCache();
+    Edge* findEdge(Node* from, Node* to);
 
 // TODO: private helpers (visited reset, distance computation).
 };

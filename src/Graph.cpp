@@ -1,14 +1,51 @@
 #include "Graph.hpp"
 #include <iostream>
 
-bool Graph::addNode(int /*number*/) {
-    // TODO: first node becomes start_; reject duplicates.
-    return false;
+bool Graph::addNode(int number) {
+    if (nodes_.find(number) != nullptr) {
+        return false;
+    }
+
+    Node* node = new Node(number);
+    nodes_.insert(node);
+
+    if (start_ == nullptr) {
+        start_ = node;
+    }
+
+    return true;
 }
 
-bool Graph::addEdge(int /*a*/, int /*b*/, int /*cost*/) {
-    // TODO: validate input; store in both directions.
-    return false;
+bool Graph::addEdge(int a, int b, int cost) {
+    if (a == b || cost < 0) {
+        return false;
+    }
+
+    Node* nodeA = nodes_.find(a);
+    Node* nodeB = nodes_.find(b);
+    if (nodeA == nullptr || nodeB == nullptr) {
+        return false;
+    }
+
+    if (findEdge(nodeA, nodeB) != nullptr || findEdge(nodeB, nodeA) != nullptr) {
+        return false;
+    }
+
+    Edge forward;
+    forward.target = nodeB;
+    forward.cost = cost;
+    forward.closed = false;
+
+    Edge backward;
+    backward.target = nodeA;
+    backward.cost = cost;
+    backward.closed = false;
+
+    nodeA->edges.pushBack(forward);
+    nodeB->edges.pushBack(backward);
+
+    invalidateDijkstraCache();
+    return true;
 }
 
 bool Graph::updateEdge(int /*a*/, int /*b*/, int /*cost*/) {
@@ -26,9 +63,34 @@ bool Graph::openEdge(int /*a*/, int /*b*/) {
     return false;
 }
 
-bool Graph::hasNode(int /*number*/) const {
-    // TODO
-    return false;
+bool Graph::removeEdge(int a, int b) {
+    if (a == b) {
+        return false;
+    }
+
+    Node* nodeA = nodes_.find(a);
+    Node* nodeB = nodes_.find(b);
+    if (nodeA == nullptr || nodeB == nullptr) {
+        return false;
+    }
+
+    if (findEdge(nodeA, nodeB) == nullptr || findEdge(nodeB, nodeA) == nullptr) {
+        return false;
+    }
+
+    nodeA->edges.removeFirstIf([nodeB](const Edge& edge) {
+        return edge.target == nodeB;
+    });
+    nodeB->edges.removeFirstIf([nodeA](const Edge& edge) {
+        return edge.target == nodeA;
+    });
+
+    invalidateDijkstraCache();
+    return true;
+}
+
+bool Graph::hasNode(int number) const {
+    return nodes_.find(number) != nullptr;
 }
 
 void Graph::printDfsOrder() {
@@ -51,9 +113,25 @@ bool Graph::setWeightedMode(double /*alpha*/) {
 }
 
 void Graph::invalidateDijkstraCache() {
-    // TODO: bump graphVersion_; stale caches are detected lazily.
+    ++graphVersion_;
 }
 
 void Graph::dfs(Node* /*node*/) {
     // TODO: skip closed edges; reset visited afterwards.
+}
+
+Edge* Graph::findEdge(Node* from, Node* to) {
+    if (from == nullptr || to == nullptr) {
+        return nullptr;
+    }
+
+    for (DynamicList<Edge>::Item* item = from->edges.head();
+         item != nullptr;
+         item = item->next) {
+        if (item->value.target == to) {
+            return &item->value;
+        }
+    }
+
+    return nullptr;
 }
