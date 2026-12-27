@@ -34,6 +34,9 @@ private:
     void invalidateDijkstraCache();
     Edge* findEdge(Node* from, Node* to);
 
+    DynamicList<Node*> visitedNodes_;
+    bool dfsFirst_ = true;
+
 // TODO: private helpers (visited reset, distance computation).
 };
 
