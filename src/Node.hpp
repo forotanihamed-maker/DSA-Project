@@ -13,7 +13,7 @@ struct Edge {
 
 struct DijkstraResult {
     int destination;
-    int distance;
+    long long distance;
 };
 
 struct Node {

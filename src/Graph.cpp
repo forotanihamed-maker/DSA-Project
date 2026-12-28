@@ -156,6 +156,97 @@ void Graph::dfs(Node* node) {
     }
 }
 
+void Graph::computeDijkstra(Node* source) {
+    if (source == nullptr) {
+        return;
+    }
+
+    struct State {
+        Node* node;
+        long long distance;
+        bool finalized;
+    };
+
+    DynamicList<State> states;
+
+    State initial;
+    initial.node = source;
+    initial.distance = 0;
+    initial.finalized = false;
+    states.pushBack(initial);
+
+    while (true) {
+        State* current = nullptr;
+        for (DynamicList<State>::Item* item = states.head();
+             item != nullptr;
+             item = item->next) {
+            if (!item->value.finalized &&
+                (current == nullptr || item->value.distance < current->distance)) {
+                current = &item->value;
+            }
+        }
+
+        if (current == nullptr) {
+            break;
+        }
+
+        current->finalized = true;
+        Node* currentNode = current->node;
+        long long currentDistance = current->distance;
+
+        for (DynamicList<Edge>::Item* edgeItem = currentNode->edges.head();
+             edgeItem != nullptr;
+             edgeItem = edgeItem->next) {
+            const Edge& edge = edgeItem->value;
+            if (edge.closed) {
+                continue;
+            }
+
+            Node* target = edge.target;
+            long long candidate = currentDistance + static_cast<long long>(edge.cost);
+
+            State* targetState = nullptr;
+            for (DynamicList<State>::Item* stateItem = states.head();
+                 stateItem != nullptr;
+                 stateItem = stateItem->next) {
+                if (stateItem->value.node == target) {
+                    targetState = &stateItem->value;
+                    break;
+                }
+            }
+
+            if (targetState == nullptr) {
+                State next;
+                next.node = target;
+                next.distance = candidate;
+                next.finalized = false;
+                states.pushBack(next);
+            } else if (!targetState->finalized && candidate < targetState->distance) {
+                targetState->distance = candidate;
+            }
+        }
+    }
+
+    // Replace the previous cached result list for this source.
+    source->dijkstraResults.clear();
+    for (DynamicList<State>::Item* item = states.head();
+         item != nullptr;
+         item = item->next) {
+        DijkstraResult result;
+        result.destination = item->value.node->number;
+        result.distance = item->value.distance;
+        source->dijkstraResults.pushBack(result);
+    }
+}
+
+const DynamicList<DijkstraResult>& Graph::getDijkstraResults(Node* source) {
+    if (source->dijkstraCacheVersion != graphVersion_) {
+        computeDijkstra(source);
+        source->dijkstraCacheVersion = graphVersion_;
+    }
+    return source->dijkstraResults;
+}
+
 Edge* Graph::findEdge(Node* from, Node* to) {
     if (from == nullptr || to == nullptr) {
         return nullptr;

@@ -33,6 +33,8 @@ private:
     void dfs(Node* node);
     void invalidateDijkstraCache();
     Edge* findEdge(Node* from, Node* to);
+    void computeDijkstra(Node* source);
+    const DynamicList<DijkstraResult>& getDijkstraResults(Node* source);
 
     DynamicList<Node*> visitedNodes_;
     bool dfsFirst_ = true;
