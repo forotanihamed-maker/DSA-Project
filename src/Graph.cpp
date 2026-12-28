@@ -1,4 +1,5 @@
 #include "Graph.hpp"
+#include <cmath>
 #include <iostream>
 
 bool Graph::addNode(int number) {
@@ -114,19 +115,151 @@ void Graph::printDfsOrder() {
     visitedNodes_.clear();
 }
 
-void Graph::printFairMeetingNodes(const DynamicList<int>& /*participants*/) {
-    // TODO: skip cafes unreachable for anyone; print all best cafes
-    // in ascending order (ties within kScoreTolerance), else "None".
-    // Use cached distances when the version matches.
+void Graph::printFairMeetingNodes(const DynamicList<int>& participants) {
+    const int participantCount = participants.size();
+    if (participantCount == 0) {
+        std::cout << "None\n";
+        return;
+    }
+
+    DynamicList<Node*> sources;
+    for (DynamicList<int>::Item* item = participants.head();
+         item != nullptr;
+         item = item->next) {
+        Node* node = nodes_.find(item->value);
+        if (node == nullptr) {
+            std::cout << "None\n";
+            return;
+        }
+        sources.pushBack(node);
+    }
+
+    struct Candidate {
+        int number;
+        double score;
+    };
+
+    DynamicList<Candidate> candidates;
+
+    nodes_.forEach([&](Node* cafe) {
+        DynamicList<long long> distances;
+        long long distanceSum = 0;
+
+        for (DynamicList<Node*>::Item* sourceItem = sources.head();
+             sourceItem != nullptr;
+             sourceItem = sourceItem->next) {
+            Node* source = sourceItem->value;
+            const DynamicList<DijkstraResult>& results = getDijkstraResults(source);
+
+            bool found = false;
+            long long distance = 0;
+            for (DynamicList<DijkstraResult>::Item* resultItem = results.head();
+                 resultItem != nullptr;
+                 resultItem = resultItem->next) {
+                if (resultItem->value.destination == cafe->number) {
+                    distance = resultItem->value.distance;
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found) {
+                return; // cafe is unreachable for at least one participant
+            }
+
+            distances.pushBack(distance);
+            distanceSum += distance;
+        }
+
+        double fairScore = 0.0;
+        if (participantCount > 1) {
+            double pairDifferenceSum = 0.0;
+            for (DynamicList<long long>::Item* first = distances.head();
+                 first != nullptr;
+                 first = first->next) {
+                for (DynamicList<long long>::Item* second = first->next;
+                     second != nullptr;
+                     second = second->next) {
+                    long long diff = first->value - second->value;
+                    if (diff < 0) {
+                        diff = -diff;
+                    }
+                    pairDifferenceSum += static_cast<double>(diff);
+                }
+            }
+            double pairCount =
+                static_cast<double>(participantCount) * (participantCount - 1) / 2.0;
+            fairScore = pairDifferenceSum / pairCount;
+        }
+
+        double averageDistance =
+            static_cast<double>(distanceSum) / static_cast<double>(participantCount);
+        double score = alpha_ * fairScore + (1.0 - alpha_) * averageDistance;
+
+        Candidate candidate;
+        candidate.number = cafe->number;
+        candidate.score = score;
+        candidates.pushBack(candidate);
+    });
+
+    if (candidates.isEmpty()) {
+        std::cout << "None\n";
+        return;
+    }
+
+    double bestScore = candidates.head()->value.score;
+    for (DynamicList<Candidate>::Item* item = candidates.head();
+         item != nullptr;
+         item = item->next) {
+        if (item->value.score < bestScore) {
+            bestScore = item->value.score;
+        }
+    }
+
+    DynamicList<int> winners;
+    for (DynamicList<Candidate>::Item* item = candidates.head();
+         item != nullptr;
+         item = item->next) {
+        if (item->value.score <= bestScore + kScoreTolerance) {
+            winners.pushBack(item->value.number);
+        }
+    }
+
+    // Print winners in ascending order without using STL sorting.
+    bool firstPrinted = true;
+    while (!winners.isEmpty()) {
+        int smallest = winners.head()->value;
+        for (DynamicList<int>::Item* item = winners.head();
+             item != nullptr;
+             item = item->next) {
+            if (item->value < smallest) {
+                smallest = item->value;
+            }
+        }
+
+        if (!firstPrinted) {
+            std::cout << ' ';
+        }
+        std::cout << smallest;
+        firstPrinted = false;
+
+        winners.removeFirstIf([smallest](int value) {
+            return value == smallest;
+        });
+    }
+    std::cout << '\n';
 }
 
 void Graph::setFairMode() {
-    // TODO
+    alpha_ = 1.0;
 }
 
-bool Graph::setWeightedMode(double /*alpha*/) {
-    // TODO: alpha must be in [0, 1].
-    return false;
+bool Graph::setWeightedMode(double alpha) {
+    if (!std::isfinite(alpha) || alpha < 0.0 || alpha > 1.0) {
+        return false;
+    }
+    alpha_ = alpha;
+    return true;
 }
 
 void Graph::invalidateDijkstraCache() {
