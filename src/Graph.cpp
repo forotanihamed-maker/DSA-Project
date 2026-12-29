@@ -49,19 +49,85 @@ bool Graph::addEdge(int a, int b, int cost) {
     return true;
 }
 
-bool Graph::updateEdge(int /*a*/, int /*b*/, int /*cost*/) {
-    // TODO: keep open/closed state; invalidate cache on real change.
-    return false;
+bool Graph::updateEdge(int a, int b, int cost) {
+    if (a == b || cost < 0) {
+        return false;
+    }
+
+    Node* nodeA = nodes_.find(a);
+    Node* nodeB = nodes_.find(b);
+    if (nodeA == nullptr || nodeB == nullptr) {
+        return false;
+    }
+
+    Edge* forward = findEdge(nodeA, nodeB);
+    Edge* backward = findEdge(nodeB, nodeA);
+    if (forward == nullptr || backward == nullptr) {
+        return false;
+    }
+
+    if (forward->cost == cost && backward->cost == cost) {
+        return true; // valid command, no real change
+    }
+
+    forward->cost = cost;
+    backward->cost = cost;
+    invalidateDijkstraCache();
+    return true;
 }
 
-bool Graph::closeEdge(int /*a*/, int /*b*/) {
-    // TODO: keep cost; invalidate cache on real change.
-    return false;
+bool Graph::closeEdge(int a, int b) {
+    if (a == b) {
+        return false;
+    }
+
+    Node* nodeA = nodes_.find(a);
+    Node* nodeB = nodes_.find(b);
+    if (nodeA == nullptr || nodeB == nullptr) {
+        return false;
+    }
+
+    Edge* forward = findEdge(nodeA, nodeB);
+    Edge* backward = findEdge(nodeB, nodeA);
+    if (forward == nullptr || backward == nullptr) {
+        return false;
+    }
+
+    if (forward->closed && backward->closed) {
+        return true; // valid command, already closed
+    }
+
+    forward->closed = true;
+    backward->closed = true;
+    invalidateDijkstraCache();
+    return true;
 }
 
-bool Graph::openEdge(int /*a*/, int /*b*/) {
-    // TODO: keep cost; invalidate cache on real change.
-    return false;
+bool Graph::openEdge(int a, int b) {
+    if (a == b) {
+        return false;
+    }
+
+    Node* nodeA = nodes_.find(a);
+    Node* nodeB = nodes_.find(b);
+    if (nodeA == nullptr || nodeB == nullptr) {
+        return false;
+    }
+
+    Edge* forward = findEdge(nodeA, nodeB);
+    Edge* backward = findEdge(nodeB, nodeA);
+    if (forward == nullptr || backward == nullptr) {
+        return false;
+    }
+
+    if (!forward->closed && !backward->closed) {
+        return true; // valid command, already open
+    }
+
+    forward->closed = false;
+    backward->closed = false;
+    invalidateDijkstraCache();
+    return true;
 }
 
 bool Graph::removeEdge(int a, int b) {
