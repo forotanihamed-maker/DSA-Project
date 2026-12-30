@@ -38,8 +38,6 @@ private:
 
     DynamicList<Node*> visitedNodes_;
     bool dfsFirst_ = true;
-
-// TODO: private helpers (visited reset, distance computation).
 };
 
 #endif
